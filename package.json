@@ -1,0 +1,54 @@
+{
+  "name": "@sooink/ai-session-tidy",
+  "version": "0.1.0",
+  "description": "CLI tool that detects and cleans orphaned session data from AI coding tools",
+  "type": "module",
+  "bin": {
+    "ai-session-tidy": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "test": "vitest",
+    "lint": "eslint src/",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "keywords": [
+    "cli",
+    "cleanup",
+    "claude",
+    "cursor",
+    "session",
+    "orphan"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.4.1",
+    "chokidar": "^4.0.3",
+    "cli-table3": "^0.6.5",
+    "commander": "^13.1.0",
+    "fast-glob": "^3.3.3",
+    "inquirer": "^12.3.2",
+    "ora": "^8.1.1",
+    "trash": "^9.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.12.0",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.21.0",
+    "vitest": "^3.0.4"
+  }
+}
