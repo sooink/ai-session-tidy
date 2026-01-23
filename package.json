@@ -1,6 +1,6 @@
 {
   "name": "@sooink/ai-session-tidy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI tool that detects and cleans orphaned session data from AI coding tools",
   "type": "module",
   "bin": {
