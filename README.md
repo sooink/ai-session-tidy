@@ -122,13 +122,18 @@ ai-session-tidy watch status -l  # Show recent logs
 Manage settings.
 
 ```bash
-ai-session-tidy config show                  # Show all settings
-ai-session-tidy config path add ~/projects   # Add watch path
-ai-session-tidy config path list             # List watch paths
-ai-session-tidy config delay 1               # Set cleanup delay (minutes)
-ai-session-tidy config depth 5               # Set watch depth
-ai-session-tidy config reset                 # Reset to defaults
+ai-session-tidy config show                   # Show all settings
+ai-session-tidy config path add ~/projects    # Add watch path
+ai-session-tidy config path list              # List watch paths
+ai-session-tidy config ignore add ~/backup    # Add ignore path
+ai-session-tidy config ignore list            # List ignore paths
+ai-session-tidy config delay 1                # Set cleanup delay (minutes)
+ai-session-tidy config depth 5                # Set watch depth
+ai-session-tidy config reset                  # Reset to defaults
 ```
+
+> [!TIP]
+> Hidden folders (`.git`, `.cache`, etc.) and macOS system folders (`Library`, `Music`, etc.) are automatically excluded from watching.
 
 ## What Gets Cleaned
 
