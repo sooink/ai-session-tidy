@@ -1,5 +1,7 @@
 import { Command } from 'commander';
 import inquirer from 'inquirer';
+import { homedir } from 'os';
+import { resolve } from 'path';
 
 import { logger } from '../utils/logger.js';
 import {
@@ -12,23 +14,37 @@ import {
   getWatchDepth,
   setWatchDepth,
   resetConfig,
+  addIgnorePath,
+  removeIgnorePath,
+  getIgnorePaths,
 } from '../utils/config.js';
 
 export const configCommand = new Command('config').description(
   'Manage configuration'
 );
 
-const pathsCommand = new Command('paths').description('Manage watch paths');
+const pathCommand = new Command('path').description('Manage watch paths');
 
-pathsCommand
+pathCommand
   .command('add <path>')
   .description('Add a watch path')
   .action((path: string) => {
+    const resolved = resolve(path.replace(/^~/, homedir()));
+    const home = homedir();
+
+    // Warn if adding home directory or its parent
+    if (resolved === home || home.startsWith(resolved + '/')) {
+      logger.warn('Warning: Watching home directory is not recommended.');
+      logger.warn('Many system folders will be excluded automatically.');
+      logger.warn('Consider adding specific project folders instead.');
+      console.log();
+    }
+
     addWatchPath(path);
     logger.success(`Added: ${path}`);
   });
 
-pathsCommand
+pathCommand
   .command('remove <path>')
   .description('Remove a watch path')
   .action((path: string) => {
@@ -40,7 +56,7 @@ pathsCommand
     }
   });
 
-pathsCommand
+pathCommand
   .command('list')
   .description('List watch paths')
   .action(() => {
@@ -55,7 +71,46 @@ pathsCommand
     }
   });
 
-configCommand.addCommand(pathsCommand);
+configCommand.addCommand(pathCommand);
+
+const ignoreCommand = new Command('ignore').description('Manage ignore paths');
+
+ignoreCommand
+  .command('add <path>')
+  .description('Add a path to ignore from watching')
+  .action((path: string) => {
+    addIgnorePath(path);
+    logger.success(`Added to ignore: ${path}`);
+  });
+
+ignoreCommand
+  .command('remove <path>')
+  .description('Remove a path from ignore list')
+  .action((path: string) => {
+    const removed = removeIgnorePath(path);
+    if (removed) {
+      logger.success(`Removed from ignore: ${path}`);
+    } else {
+      logger.warn(`Path not found: ${path}`);
+    }
+  });
+
+ignoreCommand
+  .command('list')
+  .description('List ignored paths')
+  .action(() => {
+    const paths = getIgnorePaths();
+    if (!paths || paths.length === 0) {
+      logger.info('No ignore paths configured.');
+      return;
+    }
+    console.log();
+    for (const p of paths) {
+      console.log(`  ${p}`);
+    }
+  });
+
+configCommand.addCommand(ignoreCommand);
 
 const DEFAULT_DELAY_MINUTES = 5;
 const MAX_DELAY_MINUTES = 10;

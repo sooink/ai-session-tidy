@@ -28,11 +28,11 @@ export function getAppVersion(): string {
 }
 
 export interface Config {
-  version?: string; // app version that last saved this config
-  configVersion?: string; // config schema version
+  configVersion?: string; // config schema version for migration
   watchPaths?: string[];
   watchDelay?: number; // minutes
   watchDepth?: number; // folder depth (default: 3, max: 5)
+  ignorePaths?: string[]; // paths to ignore from watching
 }
 
 function getConfigPath(): string {
@@ -62,10 +62,12 @@ export function saveConfig(config: Config): void {
     mkdirSync(configDir, { recursive: true });
   }
 
+  // Remove deprecated 'version' field if present
+  const { version: _removed, ...cleanConfig } = config as Config & { version?: string };
+
   const configWithVersion: Config = {
-    version: getAppVersion(),
     configVersion: CONFIG_VERSION,
-    ...config,
+    ...cleanConfig,
   };
 
   writeFileSync(configPath, JSON.stringify(configWithVersion, null, 2), 'utf-8');
@@ -129,4 +131,32 @@ export function setWatchDepth(depth: number): void {
 
 export function resetConfig(): void {
   saveConfig({});
+}
+
+export function getIgnorePaths(): string[] | undefined {
+  const config = loadConfig();
+  return config.ignorePaths;
+}
+
+export function addIgnorePath(path: string): void {
+  const config = loadConfig();
+  const resolved = resolve(path.replace(/^~/, homedir()));
+  const paths = config.ignorePaths ?? [];
+  if (!paths.includes(resolved)) {
+    paths.push(resolved);
+    config.ignorePaths = paths;
+    saveConfig(config);
+  }
+}
+
+export function removeIgnorePath(path: string): boolean {
+  const config = loadConfig();
+  const resolved = resolve(path.replace(/^~/, homedir()));
+  const paths = config.ignorePaths ?? [];
+  const index = paths.indexOf(resolved);
+  if (index === -1) return false;
+  paths.splice(index, 1);
+  config.ignorePaths = paths;
+  saveConfig(config);
+  return true;
 }
