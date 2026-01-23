@@ -123,8 +123,8 @@ Manage settings.
 
 ```bash
 ai-session-tidy config show                  # Show all settings
-ai-session-tidy config paths add ~/projects  # Add watch path
-ai-session-tidy config paths list            # List watch paths
+ai-session-tidy config path add ~/projects   # Add watch path
+ai-session-tidy config path list             # List watch paths
 ai-session-tidy config delay 1               # Set cleanup delay (minutes)
 ai-session-tidy config depth 5               # Set watch depth
 ai-session-tidy config reset                 # Reset to defaults

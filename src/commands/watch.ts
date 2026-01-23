@@ -6,7 +6,7 @@ import { join, resolve } from 'path';
 
 import { logger } from '../utils/logger.js';
 import { formatSize } from '../utils/size.js';
-import { getWatchPaths as getConfigWatchPaths, setWatchPaths, getWatchDelay, getWatchDepth } from '../utils/config.js';
+import { getWatchPaths as getConfigWatchPaths, setWatchPaths, getWatchDelay, getWatchDepth, getIgnorePaths } from '../utils/config.js';
 import {
   createAllScanners,
   getAvailableScanners,
@@ -264,6 +264,7 @@ async function runWatcher(options: RunOptions): Promise<void> {
     watchPaths: validPaths,
     delayMs,
     depth,
+    ignorePaths: getIgnorePaths(),
     onDelete: async (events) => {
       // Log batch events
       if (events.length === 1) {

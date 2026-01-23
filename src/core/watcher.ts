@@ -1,6 +1,8 @@
 import { watch, FSWatcher } from 'chokidar';
 import { access } from 'fs/promises';
 
+import { IGNORED_SYSTEM_PATTERNS } from './constants.js';
+
 export interface WatchEvent {
   path: string;
   timestamp: Date;
@@ -13,6 +15,8 @@ export interface WatcherOptions {
   /** Debounce time to batch multiple delete events (default: 10 seconds) */
   debounceMs?: number;
   depth?: number;
+  /** User-defined paths to ignore */
+  ignorePaths?: string[];
   /** Callback to handle batched delete events */
   onDelete: (events: WatchEvent[]) => void;
 }
@@ -62,6 +66,8 @@ export class Watcher {
   private batchedEvents: WatchEvent[] = [];
   /** Debounce timer */
   private debounceTimer: NodeJS.Timeout | null = null;
+  /** Paths that errored (to avoid duplicate logs) */
+  private erroredPaths: Set<string> = new Set();
 
   constructor(options: WatcherOptions) {
     this.options = options;
@@ -71,10 +77,17 @@ export class Watcher {
   start(): void {
     if (this.watcher) return;
 
+    // Combine hardcoded patterns with user-defined ignore paths
+    const ignored: (RegExp | string)[] = [...IGNORED_SYSTEM_PATTERNS];
+    if (this.options.ignorePaths) {
+      ignored.push(...this.options.ignorePaths);
+    }
+
     this.watcher = watch(this.options.watchPaths, {
       ignoreInitial: true,
       persistent: true,
       depth: this.options.depth ?? 3,
+      ignored,
     });
 
     this.watcher.on('unlinkDir', (path) => {
@@ -83,6 +96,15 @@ export class Watcher {
 
     this.watcher.on('addDir', (path) => {
       this.handleRecovery(path);
+    });
+
+    // Handle errors gracefully - log and continue watching
+    this.watcher.on('error', (error) => {
+      const pathInfo = (error as NodeJS.ErrnoException & { path?: string }).path;
+      if (pathInfo && !this.erroredPaths.has(pathInfo)) {
+        this.erroredPaths.add(pathInfo);
+        console.error(`[watch] Cannot watch: ${pathInfo} (${(error as NodeJS.ErrnoException).code})`);
+      }
     });
   }
 
