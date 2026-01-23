@@ -68,6 +68,18 @@ export class Watcher {
     this.debounceMs = options.debounceMs ?? 10000; // default 10 seconds
   }
 
+  /** System folders to ignore (macOS) */
+  private static readonly IGNORED_PATTERNS = [
+    /\.Trash/,
+    /\.Spotlight-V100/,
+    /\.fseventsd/,
+    /\.DS_Store/,
+    /\.DocumentRevisions-V100/,
+    /\.TemporaryItems/,
+    /node_modules/,
+    /\.git/,
+  ];
+
   start(): void {
     if (this.watcher) return;
 
@@ -75,6 +87,7 @@ export class Watcher {
       ignoreInitial: true,
       persistent: true,
       depth: this.options.depth ?? 3,
+      ignored: Watcher.IGNORED_PATTERNS,
     });
 
     this.watcher.on('unlinkDir', (path) => {
