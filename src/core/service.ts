@@ -131,6 +131,17 @@ export class ServiceManager {
       throw new Error('Service not installed. Run "watch start" to install and start.');
     }
 
+    // Clear old log files before starting
+    const logDir = join(homedir(), '.ai-session-tidy');
+    const stdoutPath = join(logDir, 'watcher.log');
+    const stderrPath = join(logDir, 'watcher.error.log');
+    if (existsSync(stdoutPath)) {
+      await writeFile(stdoutPath, '', 'utf-8');
+    }
+    if (existsSync(stderrPath)) {
+      await writeFile(stderrPath, '', 'utf-8');
+    }
+
     try {
       execSync(`launchctl load "${this.plistPath}"`, { stdio: 'pipe' });
     } catch (error) {
