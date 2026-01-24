@@ -7,16 +7,16 @@ export const IGNORED_SYSTEM_PATTERNS: RegExp[] = [
   /(^|[/\\])\../,
 
   // macOS user folders (not project directories)
-  /\/Library\//,
-  /\/Applications\//,
-  /\/Music\//,
-  /\/Movies\//,
-  /\/Pictures\//,
-  /\/Downloads\//,
-  /\/Documents\//,
-  /\/Desktop\//,
-  /\/Public\//,
+  /\/Library(\/|$)/,
+  /\/Applications(\/|$)/,
+  /\/Music(\/|$)/,
+  /\/Movies(\/|$)/,
+  /\/Pictures(\/|$)/,
+  /\/Downloads(\/|$)/,
+  /\/Documents(\/|$)/,
+  /\/Desktop(\/|$)/,
+  /\/Public(\/|$)/,
 
   // Development folders
-  /node_modules/,
+  /node_modules(\/|$)/,
 ];
