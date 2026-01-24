@@ -36,6 +36,30 @@ function formatSessionChoice(session: OrphanedSession): string {
   return `${toolTag} ${name} ${size}\n    ${path}`;
 }
 
+interface GroupChoice {
+  type: 'session-env' | 'todos' | 'file-history';
+  sessions: OrphanedSession[];
+  totalSize: number;
+}
+
+function formatGroupChoice(group: GroupChoice): string {
+  const labels: Record<string, string> = {
+    'session-env': 'empty session-env folder',
+    'todos': 'orphaned todos file',
+    'file-history': 'orphaned file-history folder',
+  };
+  const colors: Record<string, (s: string) => string> = {
+    'session-env': chalk.green,
+    'todos': chalk.magenta,
+    'file-history': chalk.blue,
+  };
+  const label = labels[group.type] || group.type;
+  const count = group.sessions.length;
+  const plural = count > 1 ? 's' : '';
+  const color = colors[group.type] || chalk.white;
+  return `${color(`[${group.type}]`)} ${chalk.white(`${count} ${label}${plural}`)} ${chalk.dim(`(${formatSize(group.totalSize)})`)}`;
+}
+
 export const cleanCommand = new Command('clean')
   .description('Remove orphaned session data')
   .option('-f, --force', 'Skip confirmation prompt')
@@ -67,7 +91,7 @@ export const cleanCommand = new Command('clean')
         return;
       }
 
-      // Separate session folders, config entries, and auto-cleanup targets
+      // Separate by type
       const folderSessions = allSessions.filter(
         (s) => s.type === 'session' || s.type === undefined
       );
@@ -80,20 +104,37 @@ export const cleanCommand = new Command('clean')
         (s) => s.type === 'file-history'
       );
 
-      // Auto-cleanup targets (session-env, todos, file-history)
-      const autoCleanEntries = [
-        ...sessionEnvEntries,
-        ...todosEntries,
-        ...fileHistoryEntries,
-      ];
-
-      // Interactive selection targets (excluding auto-cleanup targets)
-      const selectableSessions = allSessions.filter(
+      // Individual selection targets (session folders and config entries)
+      const individualSessions = allSessions.filter(
         (s) =>
           s.type !== 'session-env' &&
           s.type !== 'todos' &&
           s.type !== 'file-history'
       );
+
+      // Group selection targets (session-env, todos, file-history)
+      const groupChoices: GroupChoice[] = [];
+      if (sessionEnvEntries.length > 0) {
+        groupChoices.push({
+          type: 'session-env',
+          sessions: sessionEnvEntries,
+          totalSize: sessionEnvEntries.reduce((sum, s) => sum + s.size, 0),
+        });
+      }
+      if (todosEntries.length > 0) {
+        groupChoices.push({
+          type: 'todos',
+          sessions: todosEntries,
+          totalSize: todosEntries.reduce((sum, s) => sum + s.size, 0),
+        });
+      }
+      if (fileHistoryEntries.length > 0) {
+        groupChoices.push({
+          type: 'file-history',
+          sessions: fileHistoryEntries,
+          totalSize: fileHistoryEntries.reduce((sum, s) => sum + s.size, 0),
+        });
+      }
 
       // Output summary
       console.log();
@@ -117,68 +158,80 @@ export const cleanCommand = new Command('clean')
 
       if (options.verbose && !options.interactive) {
         console.log();
-        // Exclude auto-cleanup targets from detailed list
-        for (const session of selectableSessions) {
+        for (const session of individualSessions) {
           console.log(
             chalk.dim(`  ${session.toolName}: ${session.projectPath}`)
           );
         }
       }
 
-      // Interactive mode: session selection (excluding auto-cleanup targets)
+      // Interactive mode: session selection
       let sessionsToClean = allSessions;
       if (options.interactive) {
-        if (selectableSessions.length === 0) {
-          // Only auto-cleanup targets exist
-          if (autoCleanEntries.length > 0) {
-            sessionsToClean = autoCleanEntries;
-            logger.info(
-              `Only ${autoCleanEntries.length} auto-cleanup target(s) found`
-            );
+        // Build choices: individual sessions + group choices
+        const choices: Array<{
+          name: string;
+          value: { type: 'individual'; session: OrphanedSession } | { type: 'group'; group: GroupChoice };
+          checked: boolean;
+        }> = [];
+
+        // Add individual sessions
+        for (const session of individualSessions) {
+          choices.push({
+            name: formatSessionChoice(session),
+            value: { type: 'individual', session },
+            checked: false,
+          });
+        }
+
+        // Add group choices
+        for (const group of groupChoices) {
+          choices.push({
+            name: formatGroupChoice(group),
+            value: { type: 'group', group },
+            checked: false,
+          });
+        }
+
+        if (choices.length === 0) {
+          logger.info('No selectable sessions found.');
+          return;
+        }
+
+        console.log();
+        const { selected } = await inquirer.prompt<{
+          selected: Array<{ type: 'individual'; session: OrphanedSession } | { type: 'group'; group: GroupChoice }>;
+        }>([
+          {
+            type: 'checkbox',
+            name: 'selected',
+            message: 'Select items to delete:',
+            choices,
+            pageSize: 15,
+            loop: false,
+          },
+        ]);
+
+        if (selected.length === 0) {
+          logger.info('No items selected. Cancelled.');
+          return;
+        }
+
+        // Flatten selected items
+        sessionsToClean = [];
+        for (const item of selected) {
+          if (item.type === 'individual') {
+            sessionsToClean.push(item.session);
           } else {
-            logger.info('No selectable sessions found.');
-            return;
-          }
-        } else {
-          console.log();
-          const { selected } = await inquirer.prompt<{
-            selected: OrphanedSession[];
-          }>([
-            {
-              type: 'checkbox',
-              name: 'selected',
-              message: 'Select sessions to delete:',
-              choices: selectableSessions.map((session) => ({
-                name: formatSessionChoice(session),
-                value: session,
-                checked: false,
-              })),
-              pageSize: 15,
-              loop: false,
-            },
-          ]);
-
-          if (selected.length === 0) {
-            logger.info('No sessions selected. Cancelled.');
-            return;
-          }
-
-          // Include selected sessions + auto-cleanup targets
-          sessionsToClean = [...selected, ...autoCleanEntries];
-          const selectedSize = selected.reduce((sum, s) => sum + s.size, 0);
-          console.log();
-          if (selected.length > 0) {
-            logger.info(
-              `Selected: ${selected.length} session(s) (${formatSize(selectedSize)})`
-            );
-          }
-          if (autoCleanEntries.length > 0) {
-            const autoSize = autoCleanEntries.reduce((sum, s) => sum + s.size, 0);
-            logger.info(
-              `+ ${autoCleanEntries.length} auto-cleanup target(s) (${formatSize(autoSize)})`
-            );
+            sessionsToClean.push(...item.group.sessions);
           }
         }
+
+        const selectedSize = sessionsToClean.reduce((sum, s) => sum + s.size, 0);
+        console.log();
+        logger.info(
+          `Selected: ${sessionsToClean.length} item(s) (${formatSize(selectedSize)})`
+        );
       }
 
       const cleanSize = sessionsToClean.reduce((sum, s) => sum + s.size, 0);
@@ -219,25 +272,23 @@ export const cleanCommand = new Command('clean')
           }
         }
 
-        // Auto-cleanup targets summary
-        const autoCleanParts: string[] = [];
+        // Group items summary
         if (dryRunEnvs.length > 0) {
-          autoCleanParts.push(`${dryRunEnvs.length} session-env`);
-        }
-        if (dryRunTodos.length > 0) {
-          autoCleanParts.push(`${dryRunTodos.length} todos`);
-        }
-        if (dryRunHistories.length > 0) {
-          autoCleanParts.push(`${dryRunHistories.length} file-history`);
-        }
-        if (autoCleanParts.length > 0) {
-          const autoSize =
-            dryRunEnvs.reduce((sum, s) => sum + s.size, 0) +
-            dryRunTodos.reduce((sum, s) => sum + s.size, 0) +
-            dryRunHistories.reduce((sum, s) => sum + s.size, 0);
           console.log();
           console.log(
-            `  ${chalk.dim(`Would auto-delete: ${autoCleanParts.join(' + ')} (${formatSize(autoSize)})`)}`
+            `  ${chalk.green('Would delete:')} ${dryRunEnvs.length} session-env folder(s)`
+          );
+        }
+        if (dryRunTodos.length > 0) {
+          console.log();
+          console.log(
+            `  ${chalk.magenta('Would delete:')} ${dryRunTodos.length} todos file(s) (${formatSize(dryRunTodos.reduce((sum, s) => sum + s.size, 0))})`
+          );
+        }
+        if (dryRunHistories.length > 0) {
+          console.log();
+          console.log(
+            `  ${chalk.blue('Would delete:')} ${dryRunHistories.length} file-history folder(s) (${formatSize(dryRunHistories.reduce((sum, s) => sum + s.size, 0))})`
           );
         }
         return;
