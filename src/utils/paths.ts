@@ -1,3 +1,4 @@
+import { existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
 
@@ -14,13 +15,45 @@ export function encodePath(path: string): string {
 
 /**
  * Decode Claude Code encoded path to Unix path
- * -home-user-project → /home/user/project
+ * Handles hyphenated folder names by checking filesystem
+ *
+ * -Users-kory-my-project → /Users/kory/my-project (if exists)
+ * -Users-kory-my-project → /Users/kory/my/project (fallback)
  */
 export function decodePath(encoded: string): string {
   if (encoded === '') return '';
-  // Treat as Unix encoding if it starts with a dash
   if (!encoded.startsWith('-')) return encoded;
-  return encoded.replace(/-/g, '/');
+
+  // Split by dash (remove leading dash first)
+  const parts = encoded.slice(1).split('-');
+
+  // Try to reconstruct path by checking filesystem
+  return reconstructPath(parts, '');
+}
+
+/**
+ * Recursively reconstruct path by trying different combinations
+ */
+function reconstructPath(parts: string[], currentPath: string): string {
+  if (parts.length === 0) return currentPath;
+
+  // Try combining segments (longest first to prefer hyphenated names)
+  for (let len = parts.length; len >= 1; len--) {
+    const segment = parts.slice(0, len).join('-');
+    const testPath = currentPath + '/' + segment;
+
+    if (existsSync(testPath)) {
+      // Found existing path, continue with remaining parts
+      const result = reconstructPath(parts.slice(len), testPath);
+      // Verify the final path exists (or is the best we can do)
+      if (existsSync(result) || parts.slice(len).length === 0) {
+        return result;
+      }
+    }
+  }
+
+  // No existing path found, use simple decode for remaining parts
+  return currentPath + '/' + parts.join('/');
 }
 
 /**
