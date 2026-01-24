@@ -32,7 +32,7 @@ function formatSessionChoice(session: OrphanedSession): string {
     : chalk.cyan(`[${session.toolName}]`);
   const name = chalk.white(projectName);
   const size = isConfig ? '' : chalk.dim(`(${formatSize(session.size)})`);
-  const path = chalk.dim(`→ ${session.projectPath}`);
+  const path = chalk.dim(`→ ${tildify(session.projectPath)}`);
   return `${toolTag} ${name} ${size}\n    ${path}`;
 }
 
@@ -160,7 +160,7 @@ export const cleanCommand = new Command('clean')
         console.log();
         for (const session of individualSessions) {
           console.log(
-            chalk.dim(`  ${session.toolName}: ${session.projectPath}`)
+            chalk.dim(`  ${session.toolName}: ${tildify(session.projectPath)}`)
           );
         }
       }
@@ -258,7 +258,7 @@ export const cleanCommand = new Command('clean')
 
         for (const session of dryRunFolders) {
           console.log(
-            `  ${chalk.red('Would delete:')} ${session.sessionPath} (${formatSize(session.size)})`
+            `  ${chalk.red('Would delete:')} ${tildify(session.sessionPath)} (${formatSize(session.size)})`
           );
         }
 
@@ -268,7 +268,7 @@ export const cleanCommand = new Command('clean')
             `  ${chalk.yellow('Would remove from ~/.claude.json:')}`
           );
           for (const config of dryRunConfigs) {
-            console.log(`    - ${config.projectPath}`);
+            console.log(`    - ${tildify(config.projectPath)}`);
           }
         }
 
@@ -372,7 +372,7 @@ export const cleanCommand = new Command('clean')
         logger.error(`Failed to delete ${cleanResult.errors.length} item(s)`);
         if (options.verbose) {
           for (const err of cleanResult.errors) {
-            console.log(chalk.red(`  ${err.sessionPath}: ${err.error.message}`));
+            console.log(chalk.red(`  ${tildify(err.sessionPath)}: ${err.error.message}`));
           }
         }
       }

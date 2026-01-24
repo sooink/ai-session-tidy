@@ -5,6 +5,7 @@ import chalk from 'chalk';
 
 import { logger } from '../utils/logger.js';
 import { formatSize } from '../utils/size.js';
+import { tildify } from '../utils/paths.js';
 import {
   createAllScanners,
   getAvailableScanners,
@@ -163,7 +164,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         console.log(
           `  ${chalk.cyan(`[${session.toolName}]`)} ${chalk.white(projectName)} ${chalk.dim(`(${formatSize(session.size)})`)}`
         );
-        console.log(`    ${chalk.dim('→')} ${session.projectPath}`);
+        console.log(`    ${chalk.dim('→')} ${tildify(session.projectPath)}`);
         console.log(`    ${chalk.dim('Modified:')} ${session.lastModified.toLocaleDateString()}`);
         console.log();
       }
@@ -180,7 +181,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         console.log(
           `  ${chalk.yellow('[config]')} ${chalk.white(projectName)}`
         );
-        console.log(`    ${chalk.dim('→')} ${entry.projectPath}`);
+        console.log(`    ${chalk.dim('→')} ${tildify(entry.projectPath)}`);
         if (entry.configStats?.lastCost) {
           const cost = `$${entry.configStats.lastCost.toFixed(2)}`;
           const inTokens = formatTokens(entry.configStats.lastTotalInputTokens);
@@ -202,7 +203,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         console.log(
           `  ${chalk.green('[session-env]')} ${chalk.white(folderName)} ${chalk.dim('(empty)')}`
         );
-        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log(`    ${chalk.dim('→')} ${tildify(entry.sessionPath)}`);
         console.log();
       }
     }
@@ -218,7 +219,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         console.log(
           `  ${chalk.magenta('[todos]')} ${chalk.white(fileName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
         );
-        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log(`    ${chalk.dim('→')} ${tildify(entry.sessionPath)}`);
         console.log();
       }
     }
@@ -234,7 +235,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         console.log(
           `  ${chalk.blue('[file-history]')} ${chalk.white(folderName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
         );
-        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log(`    ${chalk.dim('→')} ${tildify(entry.sessionPath)}`);
         console.log();
       }
     }
