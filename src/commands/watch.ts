@@ -6,6 +6,7 @@ import { join, resolve } from 'path';
 
 import { logger } from '../utils/logger.js';
 import { formatSize } from '../utils/size.js';
+import { tildify } from '../utils/paths.js';
 import { getWatchPaths as getConfigWatchPaths, setWatchPaths, getWatchDelay, getWatchDepth, getIgnorePaths } from '../utils/config.js';
 import {
   createAllScanners,
@@ -140,7 +141,7 @@ const statusCommand = new Command('status')
       if (status.pid) {
         console.log(`PID:    ${status.pid}`);
       }
-      console.log(`Plist:  ${status.plistPath}`);
+      console.log(`Plist:  ${tildify(status.plistPath)}`);
       console.log();
 
       if (options.logs) {
@@ -233,7 +234,7 @@ async function runWatcher(options: RunOptions): Promise<void> {
 
   if (validPaths.length < watchPaths.length) {
     const invalidPaths = watchPaths.filter((p) => !existsSync(p));
-    logger.warn(`Skipping non-existent paths: ${invalidPaths.join(', ')}`);
+    logger.warn(`Skipping non-existent paths: ${invalidPaths.map(tildify).join(', ')}`);
   }
 
   // Check scanners
@@ -250,7 +251,7 @@ async function runWatcher(options: RunOptions): Promise<void> {
   logger.info(
     `Watching for project deletions (${availableScanners.map((s) => s.name).join(', ')})`
   );
-  logger.info(`Watch paths: ${validPaths.join(', ')}`);
+  logger.info(`Watch paths: ${validPaths.map(tildify).join(', ')}`);
   logger.info(`Cleanup delay: ${String(delayMinutes)} minute(s)`);
   logger.info(`Watch depth: ${String(depth)}`);
   if (process.stdout.isTTY) {
@@ -268,12 +269,12 @@ async function runWatcher(options: RunOptions): Promise<void> {
     onDelete: async (events) => {
       // Log batch events
       if (events.length === 1) {
-        logger.info(`Detected deletion: ${events[0].path}`);
+        logger.info(`Detected deletion: ${tildify(events[0].path)}`);
       } else {
         logger.info(`Detected ${events.length} deletions (debounced)`);
         if (options.verbose) {
           for (const event of events) {
-            logger.debug(`  - ${event.path}`);
+            logger.debug(`  - ${tildify(event.path)}`);
           }
         }
       }
