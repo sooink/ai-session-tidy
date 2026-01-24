@@ -29,21 +29,27 @@ When you delete, move, or rename a project, the session data becomes orphaned:
 └── file-history/                    # Orphaned rewind snapshots
 ```
 
-While Claude Code cleans up old sessions after 30 days, **Cursor has no automatic cleanup**. And even with Claude Code, you're left with orphaned data for up to a month.
+This becomes especially problematic with **git worktree workflows**, where branches are frequently created and removed—each leaving behind session data that accumulates quickly.
 
-**This tool finds and cleans up orphaned sessions immediately.**
+While Claude Code cleans up old sessions after 30 days, **Cursor has no automatic cleanup**. And even with Claude Code, you're left with orphaned data for up to a month. Manually cleaning up after each worktree removal is tedious.
+
+**This tool detects orphaned sessions automatically and cleans them up.**
+Just run `watch start` once—it monitors in the background and cleans up as projects are deleted.
 
 ## Quick Start
 
 ```bash
 npm install -g @sooink/ai-session-tidy
 
+# Automatic cleanup (recommended)
+ai-session-tidy watch start
+
+# Manual cleanup
 ai-session-tidy              # Scan for orphaned sessions
 ai-session-tidy clean        # Move to trash
-ai-session-tidy watch start  # Auto-cleanup daemon
 ```
 
-![Demo](assets/demo.gif)
+![Demo](https://raw.githubusercontent.com/sooink/ai-session-tidy/main/assets/demo.gif)
 
 ## Use Cases
 
@@ -84,7 +90,7 @@ This multiplies session data accumulation. Watch mode keeps your system clean au
 
 ### `scan` (default)
 
-Find orphaned sessions without deleting.
+Find orphaned sessions without deleting. Running `ai-session-tidy` without a command is equivalent to `ai-session-tidy scan`.
 
 ```bash
 ai-session-tidy              # Basic scan
@@ -92,18 +98,49 @@ ai-session-tidy -v           # Verbose output
 ai-session-tidy --json       # JSON output
 ```
 
+<details>
+<summary>Example output with <code>-v</code></summary>
+
+```
+⚠ Found 2 session folder(s) + 1 config entry(ies) + 3 session-env folder(s) (156.2 MB)
+
+┌─────────────┬──────────┬────────┬─────┬───────┬─────────┬──────────┬───────────┐
+│ Tool        │ Sessions │ Config │ Env │ Todos │ History │ Size     │ Scan Time │
+├─────────────┼──────────┼────────┼─────┼───────┼─────────┼──────────┼───────────┤
+│ claude-code │ 2        │ 1      │ 3   │ -     │ -       │ 156.2 MB │ 45ms      │
+└─────────────┴──────────┴────────┴─────┴───────┴─────────┴──────────┴───────────┘
+
+Session Folders:
+
+  [claude-code] deleted-project (128.5 MB)
+    → /Users/you/deleted-project
+    Modified: 1/15/2025
+
+  [claude-code] old-worktree (27.7 MB)
+    → /Users/you/old-worktree
+    Modified: 1/10/2025
+
+Config Entries (~/.claude.json):
+
+  [config] deleted-project
+    → /Users/you/deleted-project
+    Cost: $1.25 | Tokens: 150K in / 12K out
+```
+
+</details>
+
 ### `clean`
 
 Remove orphaned sessions.
 
 ```bash
 ai-session-tidy clean        # Move to trash (with confirmation)
-ai-session-tidy clean -i     # Interactive selection
-ai-session-tidy clean -f     # Skip confirmation
+ai-session-tidy clean -i     # Interactive selection (TTY only)
+ai-session-tidy clean -f     # Skip confirmation (required for scripts/CI)
 ai-session-tidy clean -n     # Dry-run (show what would be deleted)
 ```
 
-![Interactive Clean](assets/demo-interactive.gif)
+![Interactive Clean](https://raw.githubusercontent.com/sooink/ai-session-tidy/main/assets/demo-interactive.gif)
 
 ### `watch`
 
