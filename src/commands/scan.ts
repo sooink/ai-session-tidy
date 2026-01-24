@@ -191,6 +191,22 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
       }
     }
 
+    // Session Env (empty folders)
+    if (sessionEnvEntries.length > 0) {
+      console.log();
+      console.log(chalk.bold('Empty Session Env Folders:'));
+      console.log();
+
+      for (const entry of sessionEnvEntries) {
+        const folderName = entry.sessionPath.split('/').pop() || entry.sessionPath;
+        console.log(
+          `  ${chalk.green('[session-env]')} ${chalk.white(folderName)} ${chalk.dim('(empty)')}`
+        );
+        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log();
+      }
+    }
+
     // Todos
     if (todosEntries.length > 0) {
       console.log();
