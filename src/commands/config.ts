@@ -4,6 +4,7 @@ import { homedir } from 'os';
 import { resolve } from 'path';
 
 import { logger } from '../utils/logger.js';
+import { tildify } from '../utils/paths.js';
 import {
   loadConfig,
   addWatchPath,
@@ -67,7 +68,7 @@ pathCommand
     }
     console.log();
     for (const p of paths) {
-      console.log(`  ${p}`);
+      console.log(`  ${tildify(p)}`);
     }
   });
 
@@ -106,7 +107,7 @@ ignoreCommand
     }
     console.log();
     for (const p of paths) {
-      console.log(`  ${p}`);
+      console.log(`  ${tildify(p)}`);
     }
   });
 
