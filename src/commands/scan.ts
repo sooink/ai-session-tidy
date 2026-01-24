@@ -191,6 +191,38 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
       }
     }
 
+    // Todos
+    if (todosEntries.length > 0) {
+      console.log();
+      console.log(chalk.bold('Orphaned Todos:'));
+      console.log();
+
+      for (const entry of todosEntries) {
+        const fileName = entry.sessionPath.split('/').pop() || entry.sessionPath;
+        console.log(
+          `  ${chalk.magenta('[todos]')} ${chalk.white(fileName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
+        );
+        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log();
+      }
+    }
+
+    // File history
+    if (fileHistoryEntries.length > 0) {
+      console.log();
+      console.log(chalk.bold('Orphaned File History:'));
+      console.log();
+
+      for (const entry of fileHistoryEntries) {
+        const folderName = entry.sessionPath.split('/').pop() || entry.sessionPath;
+        console.log(
+          `  ${chalk.blue('[file-history]')} ${chalk.white(folderName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
+        );
+        console.log(`    ${chalk.dim('→')} ${entry.sessionPath}`);
+        console.log();
+      }
+    }
+
   }
 
   console.log();
