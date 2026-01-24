@@ -180,6 +180,10 @@ configCommand
   .option('-f, --force', 'Skip confirmation prompt')
   .action(async (options: { force?: boolean }) => {
     if (!options.force) {
+      if (!process.stdout.isTTY) {
+        logger.error('Confirmation requires a TTY. Use -f to skip confirmation.');
+        return;
+      }
       const { confirmed } = await inquirer.prompt<{ confirmed: boolean }>([
         {
           type: 'confirm',

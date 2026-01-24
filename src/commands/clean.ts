@@ -31,9 +31,9 @@ function formatSessionChoice(session: OrphanedSession): string {
     ? chalk.yellow('[config]')
     : chalk.cyan(`[${session.toolName}]`);
   const name = chalk.white(projectName);
-  const size = isConfig ? '' : chalk.dim(`(${formatSize(session.size)})`);
+  const size = isConfig ? '' : ` ${chalk.dim(`(${formatSize(session.size)})`)}`;
   const path = chalk.dim(`→ ${tildify(session.projectPath)}`);
-  return `${toolTag} ${name} ${size}\n    ${path}`;
+  return `${toolTag} ${name}${size}\n      ${path}`;
 }
 
 interface GroupChoice {
@@ -168,6 +168,10 @@ export const cleanCommand = new Command('clean')
       // Interactive mode: session selection
       let sessionsToClean = allSessions;
       if (options.interactive) {
+        if (!process.stdout.isTTY) {
+          logger.error('Interactive mode requires a TTY. Omit -i or use -f to skip confirmation.');
+          return;
+        }
         // Build choices: individual sessions + group choices
         const choices: Array<{
           name: string;
@@ -215,6 +219,30 @@ export const cleanCommand = new Command('clean')
         if (selected.length === 0) {
           logger.info('No items selected. Cancelled.');
           return;
+        }
+
+        // Clear inquirer's multi-line output (approximately N+1 lines for N selected items)
+        if (process.stdout.isTTY) {
+          const linesToClear = selected.length + 1;
+          for (let i = 0; i < linesToClear; i++) {
+            process.stdout.write('\x1B[1A\x1B[2K');
+          }
+        }
+
+        // Display selected items in a clean list
+        console.log(chalk.green('✔') + ' ' + chalk.bold('Selected items:'));
+        for (const item of selected) {
+          if (item.type === 'individual') {
+            const s = item.session;
+            const tag = s.type === 'config'
+              ? chalk.yellow('[config]')
+              : chalk.cyan(`[${s.toolName}]`);
+            const size = s.type === 'config' ? '' : ` ${chalk.dim(`(${formatSize(s.size)})`)}`;
+            console.log(`  ${tag} ${basename(s.projectPath)}${size}`);
+            console.log(`      ${chalk.dim(`→ ${tildify(s.projectPath)}`)}`);
+          } else {
+            console.log(`  ${formatGroupChoice(item.group)}`);
+          }
         }
 
         // Flatten selected items
@@ -296,6 +324,10 @@ export const cleanCommand = new Command('clean')
 
       // Confirmation prompt (also in interactive mode)
       if (!options.force) {
+        if (!process.stdout.isTTY) {
+          logger.error('Confirmation requires a TTY. Use -f to skip confirmation.');
+          return;
+        }
         console.log();
         const action = options.noTrash ? 'permanently delete' : 'move to trash';
         const { confirmed } = await inquirer.prompt<{ confirmed: boolean }>([
