@@ -6,6 +6,8 @@ import { execSync } from 'child_process';
 
 const SERVICE_LABEL = 'sooink.ai-session-tidy.watcher';
 const PLIST_FILENAME = `${SERVICE_LABEL}.plist`;
+const BIN_NAME = 'ai-session-tidy';
+const BUNDLE_IDENTIFIER = 'io.github.sooink.ai-session-tidy';
 
 export type ServiceStatus = 'running' | 'stopped' | 'not_installed';
 
@@ -20,13 +22,26 @@ function getPlistPath(): string {
   return join(homedir(), 'Library', 'LaunchAgents', PLIST_FILENAME);
 }
 
+function getBinPath(): string | null {
+  try {
+    const binPath = execSync(`which ${BIN_NAME}`, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }).trim();
+    if (binPath && existsSync(binPath)) {
+      return binPath;
+    }
+  } catch {
+    // not found in PATH
+  }
+  return null;
+}
+
 function getNodePath(): string {
-  // Get absolute path to node executable
   return process.execPath;
 }
 
 function getScriptPath(): string {
-  // Get absolute path to the CLI script
   const scriptPath = process.argv[1];
   if (scriptPath && existsSync(scriptPath)) {
     return scriptPath;
@@ -34,16 +49,40 @@ function getScriptPath(): string {
   throw new Error('Could not determine script path');
 }
 
+/**
+ * Build ProgramArguments for the LaunchAgent plist.
+ *
+ * Prefers the bin command path (e.g. /usr/local/bin/ai-session-tidy) so that
+ * macOS attributes the background activity to "ai-session-tidy" instead of
+ * "Node.js Foundation". Falls back to [node, script] if the bin is not found.
+ *
+ * @see https://developer.apple.com/forums/thread/735065
+ */
+function getProgramArgs(args: string[]): string[] {
+  const binPath = getBinPath();
+  if (binPath) {
+    return [binPath, ...args];
+  }
+  return [getNodePath(), getScriptPath(), ...args];
+}
+
 function generatePlist(options: {
   label: string;
-  nodePath: string;
-  scriptPath: string;
-  args: string[];
+  programArgs: string[];
 }): string {
-  const allArgs = [options.nodePath, options.scriptPath, ...options.args];
-  const argsXml = allArgs.map((arg) => `    <string>${arg}</string>`).join('\n');
+  const argsXml = options.programArgs
+    .map((arg) => `    <string>${arg}</string>`)
+    .join('\n');
 
   const home = homedir();
+
+  // Include PATH so that shebang (#!/usr/bin/env node) can locate the node binary.
+  // This is necessary for nvm/fnm users where node is not in the default system PATH.
+  const nodeBinDir = dirname(process.execPath);
+  const systemPath = process.env['PATH'] ?? '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
+  const envPath = systemPath.includes(nodeBinDir)
+    ? systemPath
+    : `${nodeBinDir}:${systemPath}`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,10 +90,16 @@ function generatePlist(options: {
 <dict>
   <key>Label</key>
   <string>${options.label}</string>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    <string>${BUNDLE_IDENTIFIER}</string>
+  </array>
   <key>EnvironmentVariables</key>
   <dict>
     <key>HOME</key>
     <string>${home}</string>
+    <key>PATH</key>
+    <string>${envPath}</string>
   </dict>
   <key>ProgramArguments</key>
   <array>
@@ -108,9 +153,7 @@ export class ServiceManager {
 
     const plistContent = generatePlist({
       label: SERVICE_LABEL,
-      nodePath: getNodePath(),
-      scriptPath: getScriptPath(),
-      args: ['watch', 'run'],
+      programArgs: getProgramArgs(['watch', 'run']),
     });
 
     await writeFile(this.plistPath, plistContent, 'utf-8');
