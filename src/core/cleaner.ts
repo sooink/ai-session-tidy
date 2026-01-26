@@ -21,6 +21,7 @@ export interface CleanCountByType {
   sessionEnv: number;
   todos: number;
   fileHistory: number;
+  tasks: number;
 }
 
 export interface CleanResult {
@@ -55,6 +56,7 @@ export class Cleaner {
         sessionEnv: 0,
         todos: 0,
         fileHistory: 0,
+        tasks: 0,
       },
       skippedCount: 0,
       alreadyGoneCount: 0,
@@ -95,6 +97,9 @@ export class Cleaner {
               break;
             case 'file-history':
               result.deletedByType.fileHistory++;
+              break;
+            case 'tasks':
+              result.deletedByType.tasks++;
               break;
             default:
               result.deletedByType.session++;

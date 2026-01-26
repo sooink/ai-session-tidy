@@ -11,6 +11,7 @@ import {
   getClaudeSessionEnvDir,
   getClaudeTodosDir,
   getClaudeFileHistoryDir,
+  getClaudeTasksDir,
 } from '../utils/paths.js';
 import { getDirectorySize } from '../utils/size.js';
 
@@ -36,6 +37,7 @@ export interface ClaudeCodeScannerOptions {
   sessionEnvDir?: string | null; // null to disable session-env scanning
   todosDir?: string | null; // null to disable todos scanning
   fileHistoryDir?: string | null; // null to disable file-history scanning
+  tasksDir?: string | null; // null to disable tasks scanning
 }
 
 export class ClaudeCodeScanner implements Scanner {
@@ -45,6 +47,7 @@ export class ClaudeCodeScanner implements Scanner {
   private readonly sessionEnvDir: string | null;
   private readonly todosDir: string | null;
   private readonly fileHistoryDir: string | null;
+  private readonly tasksDir: string | null;
 
   constructor(projectsDirOrOptions?: string | ClaudeCodeScannerOptions) {
     if (typeof projectsDirOrOptions === 'string') {
@@ -54,6 +57,7 @@ export class ClaudeCodeScanner implements Scanner {
       this.sessionEnvDir = null;
       this.todosDir = null;
       this.fileHistoryDir = null;
+      this.tasksDir = null;
     } else if (projectsDirOrOptions) {
       this.projectsDir = projectsDirOrOptions.projectsDir ?? getClaudeProjectsDir();
       this.configPath = projectsDirOrOptions.configPath === undefined
@@ -68,12 +72,16 @@ export class ClaudeCodeScanner implements Scanner {
       this.fileHistoryDir = projectsDirOrOptions.fileHistoryDir === undefined
         ? getClaudeFileHistoryDir()
         : projectsDirOrOptions.fileHistoryDir;
+      this.tasksDir = projectsDirOrOptions.tasksDir === undefined
+        ? getClaudeTasksDir()
+        : projectsDirOrOptions.tasksDir;
     } else {
       this.projectsDir = getClaudeProjectsDir();
       this.configPath = getClaudeConfigPath();
       this.sessionEnvDir = getClaudeSessionEnvDir();
       this.todosDir = getClaudeTodosDir();
       this.fileHistoryDir = getClaudeFileHistoryDir();
+      this.tasksDir = getClaudeTasksDir();
     }
   }
 
@@ -147,6 +155,10 @@ export class ClaudeCodeScanner implements Scanner {
     // 6. Scan ~/.claude/file-history for orphaned folders
     const fileHistorySessions = await this.scanFileHistoryDir(validSessionIds);
     sessions.push(...fileHistorySessions);
+
+    // 7. Scan ~/.claude/tasks for orphaned folders
+    const tasksSessions = await this.scanTasksDir(validSessionIds);
+    sessions.push(...tasksSessions);
 
     const totalSize = sessions.reduce((sum, s) => sum + s.size, 0);
 
@@ -358,6 +370,49 @@ export class ClaudeCodeScanner implements Scanner {
     }
 
     return orphanedHistories;
+  }
+
+  /**
+   * Detect orphaned folders from ~/.claude/tasks
+   * Folder name is the session UUID, contains .lock file
+   */
+  private async scanTasksDir(validSessionIds: Set<string>): Promise<OrphanedSession[]> {
+    if (!this.tasksDir) {
+      return [];
+    }
+
+    const orphanedTasks: OrphanedSession[] = [];
+
+    try {
+      await access(this.tasksDir);
+      const entries = await readdir(this.tasksDir, { withFileTypes: true });
+
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+
+        const sessionId = entry.name;
+
+        // Orphan if not in valid session IDs
+        if (!validSessionIds.has(sessionId)) {
+          const taskPath = join(this.tasksDir, entry.name);
+          const size = await getDirectorySize(taskPath);
+          const taskStat = await stat(taskPath);
+
+          orphanedTasks.push({
+            toolName: this.name,
+            sessionPath: taskPath,
+            projectPath: sessionId, // Session UUID
+            size,
+            lastModified: taskStat.mtime,
+            type: 'tasks',
+          });
+        }
+      }
+    } catch {
+      // Ignore if directory doesn't exist or access fails
+    }
+
+    return orphanedTasks;
   }
 
   /**

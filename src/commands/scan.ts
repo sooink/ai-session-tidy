@@ -85,6 +85,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
   const sessionEnvEntries = allSessions.filter((s) => s.type === 'session-env');
   const todosEntries = allSessions.filter((s) => s.type === 'todos');
   const fileHistoryEntries = allSessions.filter((s) => s.type === 'file-history');
+  const tasksEntries = allSessions.filter((s) => s.type === 'tasks');
   const totalSize = results.reduce((sum, r) => sum + r.totalSize, 0);
 
   if (allSessions.length === 0) {
@@ -111,6 +112,9 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
   if (fileHistoryEntries.length > 0) {
     parts.push(`${fileHistoryEntries.length} file-history folder(s)`);
   }
+  if (tasksEntries.length > 0) {
+    parts.push(`${tasksEntries.length} tasks folder(s)`);
+  }
   logger.warn(`Found ${parts.join(' + ')} (${formatSize(totalSize)})`);
   console.log();
 
@@ -123,6 +127,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
       chalk.cyan('Env'),
       chalk.cyan('Todos'),
       chalk.cyan('History'),
+      chalk.cyan('Tasks'),
       chalk.cyan('Size'),
       chalk.cyan('Scan Time'),
     ],
@@ -136,6 +141,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
       const envs = result.sessions.filter((s) => s.type === 'session-env').length;
       const todos = result.sessions.filter((s) => s.type === 'todos').length;
       const histories = result.sessions.filter((s) => s.type === 'file-history').length;
+      const tasks = result.sessions.filter((s) => s.type === 'tasks').length;
       summaryTable.push([
         result.toolName,
         folders > 0 ? String(folders) : '-',
@@ -143,6 +149,7 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         envs > 0 ? String(envs) : '-',
         todos > 0 ? String(todos) : '-',
         histories > 0 ? String(histories) : '-',
+        tasks > 0 ? String(tasks) : '-',
         formatSize(result.totalSize),
         `${result.scanDuration.toFixed(0)}ms`,
       ]);
@@ -234,6 +241,22 @@ function outputTable(results: ScanResult[], verbose?: boolean): void {
         const folderName = entry.sessionPath.split('/').pop() || entry.sessionPath;
         console.log(
           `  ${chalk.blue('[file-history]')} ${chalk.white(folderName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
+        );
+        console.log(`    ${chalk.dim('→')} ${tildify(entry.sessionPath)}`);
+        console.log();
+      }
+    }
+
+    // Tasks
+    if (tasksEntries.length > 0) {
+      console.log();
+      console.log(chalk.bold('Orphaned Tasks:'));
+      console.log();
+
+      for (const entry of tasksEntries) {
+        const folderName = entry.sessionPath.split('/').pop() || entry.sessionPath;
+        console.log(
+          `  ${chalk.cyan('[tasks]')} ${chalk.white(folderName)} ${chalk.dim(`(${formatSize(entry.size)})`)}`
         );
         console.log(`    ${chalk.dim('→')} ${tildify(entry.sessionPath)}`);
         console.log();

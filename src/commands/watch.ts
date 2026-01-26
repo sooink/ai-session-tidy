@@ -265,11 +265,12 @@ async function runWatcher(options: RunOptions): Promise<void> {
     watchPaths: validPaths,
     delayMs,
     depth,
-    ignorePaths: getIgnorePaths(),
+    ignorePaths: getIgnorePaths() ?? [],
     onDelete: async (events) => {
       // Log batch events
-      if (events.length === 1) {
-        logger.info(`Detected deletion: ${tildify(events[0].path)}`);
+      const firstEvent = events[0];
+      if (events.length === 1 && firstEvent) {
+        logger.info(`Detected deletion: ${tildify(firstEvent.path)}`);
       } else {
         logger.info(`Detected ${events.length} deletions (debounced)`);
         if (options.verbose) {
@@ -312,6 +313,9 @@ async function runWatcher(options: RunOptions): Promise<void> {
         }
         if (deletedByType.fileHistory > 0) {
           parts.push(`${deletedByType.fileHistory} file-history`);
+        }
+        if (deletedByType.tasks > 0) {
+          parts.push(`${deletedByType.tasks} tasks`);
         }
 
         const summary = parts.length > 0 ? parts.join(' + ') : `${cleanResult.deletedCount} item(s)`;

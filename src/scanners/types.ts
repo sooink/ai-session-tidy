@@ -1,6 +1,6 @@
 export type ToolName = 'claude-code' | 'cursor';
 
-export type SessionType = 'session' | 'config' | 'session-env' | 'todos' | 'file-history';
+export type SessionType = 'session' | 'config' | 'session-env' | 'todos' | 'file-history' | 'tasks';
 
 export interface ConfigStats {
   lastCost?: number;

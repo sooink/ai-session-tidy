@@ -37,7 +37,7 @@ function formatSessionChoice(session: OrphanedSession): string {
 }
 
 interface GroupChoice {
-  type: 'session-env' | 'todos' | 'file-history';
+  type: 'session-env' | 'todos' | 'file-history' | 'tasks';
   sessions: OrphanedSession[];
   totalSize: number;
 }
@@ -47,11 +47,13 @@ function formatGroupChoice(group: GroupChoice): string {
     'session-env': 'empty session-env folder',
     'todos': 'orphaned todos file',
     'file-history': 'orphaned file-history folder',
+    'tasks': 'orphaned tasks folder',
   };
   const colors: Record<string, (s: string) => string> = {
     'session-env': chalk.green,
     'todos': chalk.magenta,
     'file-history': chalk.blue,
+    'tasks': chalk.cyan,
   };
   const label = labels[group.type] || group.type;
   const count = group.sessions.length;
@@ -103,16 +105,18 @@ export const cleanCommand = new Command('clean')
       const fileHistoryEntries = allSessions.filter(
         (s) => s.type === 'file-history'
       );
+      const tasksEntries = allSessions.filter((s) => s.type === 'tasks');
 
       // Individual selection targets (session folders and config entries)
       const individualSessions = allSessions.filter(
         (s) =>
           s.type !== 'session-env' &&
           s.type !== 'todos' &&
-          s.type !== 'file-history'
+          s.type !== 'file-history' &&
+          s.type !== 'tasks'
       );
 
-      // Group selection targets (session-env, todos, file-history)
+      // Group selection targets (session-env, todos, file-history, tasks)
       const groupChoices: GroupChoice[] = [];
       if (sessionEnvEntries.length > 0) {
         groupChoices.push({
@@ -135,6 +139,13 @@ export const cleanCommand = new Command('clean')
           totalSize: fileHistoryEntries.reduce((sum, s) => sum + s.size, 0),
         });
       }
+      if (tasksEntries.length > 0) {
+        groupChoices.push({
+          type: 'tasks',
+          sessions: tasksEntries,
+          totalSize: tasksEntries.reduce((sum, s) => sum + s.size, 0),
+        });
+      }
 
       // Output summary
       console.log();
@@ -153,6 +164,9 @@ export const cleanCommand = new Command('clean')
       }
       if (fileHistoryEntries.length > 0) {
         parts.push(`${fileHistoryEntries.length} file-history folder(s)`);
+      }
+      if (tasksEntries.length > 0) {
+        parts.push(`${tasksEntries.length} tasks folder(s)`);
       }
       logger.warn(`Found ${parts.join(' + ')} (${formatSize(totalSize)})`);
 
@@ -283,6 +297,9 @@ export const cleanCommand = new Command('clean')
         const dryRunHistories = sessionsToClean.filter(
           (s) => s.type === 'file-history'
         );
+        const dryRunTasks = sessionsToClean.filter(
+          (s) => s.type === 'tasks'
+        );
 
         for (const session of dryRunFolders) {
           console.log(
@@ -317,6 +334,12 @@ export const cleanCommand = new Command('clean')
           console.log();
           console.log(
             `  ${chalk.blue('Would delete:')} ${dryRunHistories.length} file-history folder(s) (${formatSize(dryRunHistories.reduce((sum, s) => sum + s.size, 0))})`
+          );
+        }
+        if (dryRunTasks.length > 0) {
+          console.log();
+          console.log(
+            `  ${chalk.cyan('Would delete:')} ${dryRunTasks.length} tasks folder(s) (${formatSize(dryRunTasks.reduce((sum, s) => sum + s.size, 0))})`
           );
         }
         return;
@@ -374,6 +397,9 @@ export const cleanCommand = new Command('clean')
         }
         if (deletedByType.fileHistory > 0) {
           parts.push(`${deletedByType.fileHistory} file-history`);
+        }
+        if (deletedByType.tasks > 0) {
+          parts.push(`${deletedByType.tasks} tasks`);
         }
 
         const summary =
