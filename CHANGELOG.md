@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Added support for Claude Code tasks
+- Improve macOS background activity attribution for LaunchAgent (displays as `ai-session-tidy`)
+
 ## 0.1.3
 
 - Fixed ignored folder patterns to match folders themselves (e.g., `/Downloads`, `/Documents`)
