@@ -113,6 +113,13 @@ export function getClaudeFileHistoryDir(): string {
 }
 
 /**
+ * Claude Code tasks directory path (~/.claude/tasks)
+ */
+export function getClaudeTasksDir(): string {
+  return join(homedir(), '.claude', 'tasks');
+}
+
+/**
  * Replace home directory with ~ for display
  * /Users/user/.ai-session-tidy → ~/.ai-session-tidy
  */

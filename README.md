@@ -2,7 +2,7 @@
 
 # AI Session Tidy
 
-**Clean up orphaned sessions from AI coding tools**
+**Automatically clean up orphaned sessions from AI coding tools**
 
 [![npm version](https://img.shields.io/npm/v/@sooink/ai-session-tidy.svg?style=flat-square)](https://www.npmjs.com/package/@sooink/ai-session-tidy)
 [![node](https://img.shields.io/badge/node-%3E%3D24-brightgreen?style=flat-square)](https://nodejs.org/)
@@ -15,7 +15,7 @@
 
 ## The Problem
 
-AI coding tools like **Claude Code** and **Cursor** store session data locally—conversation history, file snapshots, todos, and more.
+AI coding tools like **Claude Code** and **Cursor** store session data locally—conversation history, file snapshots, todos, tasks, and more.
 
 When you delete, move, or rename a project, the session data becomes orphaned:
 
@@ -26,7 +26,8 @@ When you delete, move, or rename a project, the session data becomes orphaned:
 │   ├── -Users-you-temp-worktree/    # 👈 Worktree removed
 │   └── -Users-you-renamed-project/  # 👈 Project renamed
 ├── todos/                           # Orphaned todo files
-└── file-history/                    # Orphaned rewind snapshots
+├── file-history/                    # Orphaned rewind snapshots
+└── tasks/                           # Orphaned task folders
 ```
 
 This becomes especially problematic with **git worktree workflows**, where branches are frequently created and removed—each leaving behind session data that accumulates quickly.
@@ -104,11 +105,11 @@ ai-session-tidy --json       # JSON output
 ```
 ⚠ Found 2 session folder(s) + 1 config entry(ies) + 3 session-env folder(s) (156.2 MB)
 
-┌─────────────┬──────────┬────────┬─────┬───────┬─────────┬──────────┬───────────┐
-│ Tool        │ Sessions │ Config │ Env │ Todos │ History │ Size     │ Scan Time │
-├─────────────┼──────────┼────────┼─────┼───────┼─────────┼──────────┼───────────┤
-│ claude-code │ 2        │ 1      │ 3   │ -     │ -       │ 156.2 MB │ 45ms      │
-└─────────────┴──────────┴────────┴─────┴───────┴─────────┴──────────┴───────────┘
+┌─────────────┬──────────┬────────┬─────┬───────┬─────────┬───────┬──────────┬───────────┐
+│ Tool        │ Sessions │ Config │ Env │ Todos │ History │ Tasks │ Size     │ Scan Time │
+├─────────────┼──────────┼────────┼─────┼───────┼─────────┼───────┼──────────┼───────────┤
+│ claude-code │ 2        │ 1      │ 3   │ -     │ -       │ -     │ 156.2 MB │ 45ms      │
+└─────────────┴──────────┴────────┴─────┴───────┴─────────┴───────┴──────────┴───────────┘
 
 Session Folders:
 
@@ -183,6 +184,7 @@ ai-session-tidy config reset                  # Reset to defaults
 | `~/.claude/session-env/{uuid}/` | Session environment | Empty folder |
 | `~/.claude/todos/{uuid}-*.json` | Todo files | Session gone |
 | `~/.claude/file-history/{uuid}/` | Rewind snapshots | Session gone |
+| `~/.claude/tasks/{uuid}/` | Task folders | Session gone |
 
 ### Cursor
 
